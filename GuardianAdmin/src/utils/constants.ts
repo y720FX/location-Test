@@ -4,23 +4,26 @@ export const storage = new MMKV({ id: 'guardian-admin' });
 
 export const STORAGE_KEYS = {
   AUTH_TOKEN: 'auth_token',
+  REFRESH_TOKEN: 'refresh_token',
   DEVICE_ID: 'device_id',
   PERMISSION_NOTIFICATION_ASKED: 'permission_notification_asked',
 } as const;
 
-export const BASE_URLS: Record<string, string> = {
-  development: 'http://localhost:3000',
-  staging: 'https://staging-api.guardian.app',
-  production: 'https://api.guardian.app',
-};
+/**
+ * 后端接口根地址
+ * 通过环境变量 API_BASE_URL 注入，打包时由 babel-plugin-transform-inline-environment-variables 内联。
+ * 本地调试：在 .env 中设置 API_BASE_URL=http://192.168.x.x:3000（真机用局域网 IP）
+ * 生产环境：CI/CD 构建时设置 API_BASE_URL=https://your-app.railway.app
+ */
+export const API_BASE_URL: string =
+  process.env.API_BASE_URL ?? 'http://localhost:3000';
 
-export const WS_URLS: Record<string, string> = {
-  development: 'ws://localhost:3000/ws/location',
-  staging: 'wss://staging-api.guardian.app/ws/location',
-  production: 'wss://api.guardian.app/ws/location',
-};
-
-export const ENV = (process.env.APP_ENV ?? 'development') as string;
+/**
+ * WebSocket 地址
+ * 生产环境示例：wss://your-app.railway.app/ws/location
+ */
+export const WS_BASE_URL: string =
+  process.env.WS_BASE_URL ?? 'ws://localhost:3000/ws/location';
 
 /** WebSocket 降级轮询间隔（毫秒） */
 export const POLLING_INTERVAL_MS = 30_000;

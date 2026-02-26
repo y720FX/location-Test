@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DeviceRole {
+  client
+  manager
+}
+
+enum ReportMode {
+  auto
+  manual
+}
+
+enum LocationSource {
+  auto
+  manual
+  sos
+}
+
+model Device {
+  id                  String          @id @default(uuid())
+  name                String
+  role                DeviceRole
+  fcm_token           String
+  manager_fcm_token   String?
+  report_mode         ReportMode      @default(auto)
+  report_interval     Int             @default(60)
+  created_at          DateTime        @default(now())
+  updated_at          DateTime        @updatedAt
+
+  locations           Location[]
+  sos_events          SosEvent[]
+  refresh_tokens      RefreshToken[]
+  bindings_as_client  DeviceBinding[] @relation("ClientBindings")
+  bindings_as_manager DeviceBinding[] @relation("ManagerBindings")
+}
+
+model Location {
+  id         BigInt         @id @default(autoincrement())
+  device_id  String
+  lat        Float
+  lng        Float
+  accuracy   Float
+  address    String?
+  speed      Float?
+  altitude   Float?
+  is_sos     Boolean        @default(false)
+  source     LocationSource @default(auto)
+  created_at DateTime       @default(now())
+
+  device     Device         @relation(fields: [device_id], references: [id])
+
+  @@index([device_id, created_at])
+}
+
+model SosEvent {
+  id              String    @id @default(uuid())
+  device_id       String
+  lat             Float
+  lng             Float
+  address         String?
+  acknowledged_at DateTime?
+  created_at      DateTime  @default(now())
+
+  device          Device    @relation(fields: [device_id], references: [id])
+}
+
+model DeviceBinding {
+  id         String   @id @default(uuid())
+  client_id  String
+  manager_id String
+  created_at DateTime @default(now())
+
+  client     Device   @relation("ClientBindings", fields: [client_id], references: [id])
+  manager    Device   @relation("ManagerBindings", fields: [manager_id], references: [id])
+
+  @@unique([client_id, manager_id])
+}
+
+model RefreshToken {
+  id         String   @id @default(uuid())
+  device_id  String
+  token      String   @unique
+  expires_at DateTime
+  created_at DateTime @default(now())
+
+  device     Device   @relation(fields: [device_id], references: [id])
+}

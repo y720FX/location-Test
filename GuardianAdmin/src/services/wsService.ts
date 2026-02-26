@@ -1,13 +1,16 @@
-import { storage, STORAGE_KEYS, WS_URLS, ENV } from '@utils/constants';
+import { storage, STORAGE_KEYS, WS_BASE_URL } from '@utils/constants';
 import type { WSMessage, LocationPoint, SOSEvent } from '@appTypes/index';
 
 type LocationUpdateHandler = (point: LocationPoint) => void;
 type SOSAlertHandler = (event: SOSEvent) => void;
 type ConnectionStatusHandler = (connected: boolean) => void;
 
+const PING_INTERVAL_MS = 30_000;
+
 class WebSocketService {
   private ws: WebSocket | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private pingTimer: ReturnType<typeof setInterval> | null = null;
   private reconnectAttempts = 0;
   private readonly MAX_RECONNECTS = 5;
 
@@ -28,7 +31,7 @@ class WebSocketService {
     this.onStatus = handlers.onStatus;
 
     const token = storage.getString(STORAGE_KEYS.AUTH_TOKEN) ?? '';
-    const url = `${WS_URLS[ENV] ?? WS_URLS.development}?token=${token}&deviceId=${deviceId}`;
+    const url = `${WS_BASE_URL}?token=${token}&device_id=${deviceId}`;
 
     this.ws = new WebSocket(url);
 
@@ -36,6 +39,7 @@ class WebSocketService {
       this.reconnectAttempts = 0;
       this.onStatus?.(true);
       console.log('[WS] 连接成功');
+      this.startPing();
     };
 
     this.ws.onmessage = (event) => {
@@ -52,6 +56,7 @@ class WebSocketService {
     };
 
     this.ws.onclose = () => {
+      this.stopPing();
       this.onStatus?.(false);
       console.log('[WS] 连接断开，尝试重连…');
       this.scheduleReconnect(deviceId);
@@ -61,13 +66,30 @@ class WebSocketService {
   private handleMessage(msg: WSMessage) {
     switch (msg.type) {
       case 'location_update':
+      case 'location_snapshot':
         this.onLocation?.(msg.data as LocationPoint);
         break;
       case 'sos_alert':
+      case 'sos' as WSMessage['type']:
         this.onSOS?.(msg.data as SOSEvent);
         break;
       default:
         break;
+    }
+  }
+
+  private startPing() {
+    this.pingTimer = setInterval(() => {
+      if (this.ws?.readyState === WebSocket.OPEN) {
+        this.ws.send(JSON.stringify({ type: 'ping' }));
+      }
+    }, PING_INTERVAL_MS);
+  }
+
+  private stopPing() {
+    if (this.pingTimer) {
+      clearInterval(this.pingTimer);
+      this.pingTimer = null;
     }
   }
 
@@ -90,8 +112,9 @@ class WebSocketService {
   }
 
   disconnect() {
+    this.stopPing();
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-    this.reconnectAttempts = this.MAX_RECONNECTS; // 阻止自动重连
+    this.reconnectAttempts = this.MAX_RECONNECTS;
     this.ws?.close();
     this.ws = null;
   }

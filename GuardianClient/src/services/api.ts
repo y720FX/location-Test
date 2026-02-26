@@ -1,5 +1,5 @@
 import axios, { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
-import { storage, STORAGE_KEYS } from '@utils/constants';
+import { storage, STORAGE_KEYS, API_BASE_URL } from '@utils/constants';
 import type {
   ApiResponse,
   DeviceConfig,
@@ -7,21 +7,9 @@ import type {
   SOSPayload,
 } from '@appTypes/index';
 
-// ─── 环境变量 ────────────────────────────────────────────────
-// TODO: 将下面的 URL 替换为你自己的后端地址
-// development: 本地调试地址（模拟器可用 http://localhost:3000，真机需用局域网 IP）
-// staging / production: 替换为真实服务器域名
-const BASE_URLS: Record<string, string> = {
-  development: 'http://localhost:3000',
-  staging: 'https://staging-api.guardian.app',
-  production: 'https://api.guardian.app',
-};
-
-const ENV = (process.env.APP_ENV ?? 'development') as string;
-
 // ─── Axios 实例 ──────────────────────────────────────────────
 export const http = axios.create({
-  baseURL: BASE_URLS[ENV] ?? BASE_URLS.development,
+  baseURL: API_BASE_URL,
   timeout: 10000,
   headers: { 'Content-Type': 'application/json' },
 });
@@ -39,28 +27,42 @@ http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 http.interceptors.response.use(
   (res: AxiosResponse) => res,
   (error: AxiosError) => {
-    // 具体 toast 展示由调用层处理，这里只做日志
     console.warn('[API Error]', error.message);
     return Promise.reject(error);
   },
 );
 
+// ─── 认证 API ────────────────────────────────────────────────
+export const authApi = {
+  /** 设备首次注册，返回 device_id、access_token、refresh_token */
+  register: (payload: { device_name: string; fcm_token: string }) =>
+    http.post<ApiResponse<{ device_id: string; access_token: string; refresh_token: string }>>(
+      '/api/v1/auth/register',
+      { ...payload, role: 'client' },
+    ),
+
+  /** 刷新 access_token */
+  refreshToken: (refresh_token: string) =>
+    http.post<ApiResponse<{ access_token: string; refresh_token: string }>>(
+      '/api/v1/auth/token/refresh',
+      { refresh_token },
+    ),
+};
+
 // ─── 客户端 API ──────────────────────────────────────────────
 export const clientApi = {
-  /** 定时上报 / 心跳 */
+  /** 定时上报 / 心跳（device_id 由后端从 JWT 读取） */
   reportLocation: (payload: ReportLocationPayload) =>
     http.post<ApiResponse<{ config?: Partial<DeviceConfig> }>>(
-      '/api/location/report',
+      '/api/v1/location/report',
       payload,
     ),
 
   /** SOS 紧急求救 */
   sendSOS: (payload: SOSPayload) =>
-    http.post<ApiResponse>('/api/location/sos', payload),
+    http.post<ApiResponse>('/api/v1/location/sos', payload),
 
-  /** 获取当前设备配置 */
-  getDeviceConfig: (deviceId: string) =>
-    http.get<ApiResponse<DeviceConfig>>('/api/device/config', {
-      params: { deviceId },
-    }),
+  /** 获取当前设备配置（device_id 由 JWT 决定） */
+  getDeviceConfig: () =>
+    http.get<ApiResponse<DeviceConfig>>('/api/v1/device/config'),
 };

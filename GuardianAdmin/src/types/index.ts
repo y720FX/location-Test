@@ -3,7 +3,6 @@ export type ReportMode = 'auto' | 'manual' | 'paused';
 
 // ─── 设备配置 ────────────────────────────────────────────────
 export interface DeviceConfig {
-  deviceId: string;
   mode: ReportMode;
   interval: number;
 }
