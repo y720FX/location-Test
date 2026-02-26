@@ -83,9 +83,8 @@ export default function HomeScreen() {
 
   // ─── 拉取服务器配置 ────────────────────────────────────────
   const fetchConfig = useCallback(async () => {
-    const deviceId = storage.getString(STORAGE_KEYS.DEVICE_ID) ?? '';
     try {
-      const res = await clientApi.getDeviceConfig(deviceId);
+      const res = await clientApi.getDeviceConfig();
       setConfig(res.data.data);
     } catch {
       // 静默失败，使用本地缓存

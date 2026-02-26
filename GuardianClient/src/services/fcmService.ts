@@ -33,9 +33,8 @@ export function subscribeToForegroundMessages(
       if (!payload) return;
 
       if (payload.type === 'config_updated') {
-        const deviceId = storage.getString(STORAGE_KEYS.DEVICE_ID) ?? '';
         try {
-          const res = await clientApi.getDeviceConfig(deviceId);
+          const res = await clientApi.getDeviceConfig();
           const config = res.data.data;
           storage.set(STORAGE_KEYS.DEVICE_CONFIG, JSON.stringify(config));
           onConfigUpdated();

@@ -43,7 +43,7 @@ export interface SOSEvent {
 }
 
 // ─── WebSocket 消息 ──────────────────────────────────────────
-export type WSMessageType = 'location_update' | 'sos_alert' | 'config_updated';
+export type WSMessageType = 'location_update' | 'location_snapshot' | 'sos' | 'sos_alert' | 'config_updated' | 'pull_result' | 'pull_timeout';
 
 export interface WSMessage<T = unknown> {
   type: WSMessageType;

@@ -55,7 +55,7 @@ export default function ControlScreen() {
   const handleSave = useCallback(async () => {
     setIsSaving(true);
     try {
-      const res = await adminApi.updateDeviceConfig({ deviceId, mode, interval });
+      const res = await adminApi.updateDeviceConfig({ device_id: deviceId, mode, interval });
       setConfig(res.data.data);
       Toast.show({
         type: 'success',
