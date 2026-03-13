@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-felt-dark font-game text-white;
+    background-image: radial-gradient(ellipse at center, #1a5c2a 0%, #0a2d12 100%);
+    min-height: 100vh;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+}
+
+@layer components {
+  .btn-gold {
+    @apply bg-gradient-to-b from-gold-light to-gold-dark text-gray-900 font-bold
+           px-6 py-2 rounded-lg shadow-gold border border-gold-dark
+           hover:from-gold hover:to-gold-dark transition-all duration-200
+           active:scale-95 cursor-pointer;
+  }
+
+  .btn-red {
+    @apply bg-gradient-to-b from-red-500 to-red-700 text-white font-bold
+           px-6 py-2 rounded-lg shadow-lg border border-red-800
+           hover:from-red-400 hover:to-red-600 transition-all duration-200
+           active:scale-95 cursor-pointer;
+  }
+
+  .btn-gray {
+    @apply bg-gradient-to-b from-gray-500 to-gray-700 text-white font-bold
+           px-6 py-2 rounded-lg shadow-lg border border-gray-800
+           hover:from-gray-400 hover:to-gray-600 transition-all duration-200
+           active:scale-95 cursor-pointer;
+  }
+
+  .card-face {
+    @apply bg-card-bg border-2 border-card-border rounded-lg shadow-card
+           flex items-center justify-center font-bold select-none;
+  }
+
+  .panel {
+    @apply bg-black/40 border border-gold/30 rounded-xl backdrop-blur-sm;
+  }
+}
+
+/* 牌的翻转动画 */
+@keyframes flip-card {
+  0% { transform: rotateY(0deg); }
+  50% { transform: rotateY(90deg); }
+  100% { transform: rotateY(0deg); }
+}
+
+.flip-animation {
+  animation: flip-card 0.4s ease-in-out;
+}
+
+/* 筹码飞入动画 */
+@keyframes chip-fly {
+  from { transform: scale(0) translateY(-20px); opacity: 0; }
+  to { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.chip-fly {
+  animation: chip-fly 0.3s ease-out;
+}
+
+/* 赢家高亮 */
+@keyframes winner-glow {
+  0%, 100% { box-shadow: 0 0 10px rgba(212,175,55,0.5); }
+  50% { box-shadow: 0 0 25px rgba(212,175,55,0.9); }
+}
+
+.winner-glow {
+  animation: winner-glow 1s ease-in-out infinite;
+}
